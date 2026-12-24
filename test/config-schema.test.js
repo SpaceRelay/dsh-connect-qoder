@@ -110,6 +110,7 @@ test('every config field is marked volatile', () => {
     'IMAGE_OVERRIDES_FIELD',
     'ENABLED_MODEL_IDS_FIELD',
     'ENABLED_REGIONS_FIELD',
+    'SCRUB_HARNESS_NAME_FIELD',
   ]) {
     volatileBodyOf(field) // throws if the declaration or the marker is gone
   }
@@ -125,6 +126,7 @@ test('the pre-existing fields are still declared', () => {
     'imageOverrides',
     'enabledModelIds',
     'enabledRegions',
+    'scrubHarnessName',
   ]) {
     assert.ok(config.includes(field), `Config lost its \`${field}\` field`)
   }

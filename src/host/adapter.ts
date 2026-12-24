@@ -79,6 +79,7 @@ const STREAM_IDLE_TIMEOUT_MS = 300000
  */
 const REQUEST_IMAGE_BUDGETS = {
   maxRequestImageBytes: 20971520,
+  requestImageBudgetCount: 20,
   requestImagePixelBudget: 4194304,
   requestImageMaxBytes: 1048576,
 }

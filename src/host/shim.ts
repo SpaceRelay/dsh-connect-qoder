@@ -60,6 +60,11 @@ export interface ShimOptions {
   resolveUpstreamKey?: (modelId: string) => string | undefined
   resolveAlwaysThinking?: (modelId: string) => boolean | undefined
   resolveEnabledIds?: () => unknown
+  /**
+   * Whether to rewrite the literal "DeepSeek Harness" to "DSH" in outgoing
+   * chat request bodies. Absent means on; only an explicit false turns it off.
+   */
+  resolveScrubHarnessName?: () => boolean
   invalidateCredential?: () => void
   region: Region
   logger?: PluginLogger
@@ -253,6 +258,7 @@ export function createQoderShim(options: ShimOptions): ShimHandle {
     resolveUpstreamKey,
     resolveAlwaysThinking,
     resolveEnabledIds,
+    resolveScrubHarnessName,
     invalidateCredential,
     region,
     logger,
@@ -407,6 +413,9 @@ export function createQoderShim(options: ShimOptions): ShimHandle {
       alwaysThinking,
       reasoningEffort: enableThinking ? (explicitEffort ?? defaultEffortFor(catalogEntry, alwaysThinking)) : undefined,
       sessionId: typeof body.user === 'string' ? body.user : undefined,
+      // Read on every turn so toggling the setting reaches the wire live;
+      // absent resolver or a non-false answer both mean "scrub".
+      scrubHarnessName: resolveScrubHarnessName?.() !== false,
     }
 
     const wantStream = body.stream !== false

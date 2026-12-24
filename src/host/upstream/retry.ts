@@ -44,7 +44,7 @@ export const QUEUE_WAIT_MIN_SLEEP_MS = 1000
  * has to be short enough that a *stuck* attempt is charged to the budget and
  * retried instead of pinning the turn forever.
  */
-export const ATTEMPT_TIMEOUT_MS = 60000
+export const ATTEMPT_TIMEOUT_MS = 300000
 
 /** Abortable sleep; resolves early (without throwing) when the signal aborts. */
 export function sleep(ms: number, signal?: AbortSignal) {

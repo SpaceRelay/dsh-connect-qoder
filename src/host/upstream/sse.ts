@@ -8,6 +8,7 @@ import crypto from 'node:crypto'
 import { encodeBody } from './crypto.ts'
 import { authHeaders } from './cosy-sign.ts'
 import { chatUrl } from './endpoints.ts'
+import { scrubHarnessNameInValue } from './scrub.ts'
 import { ATTEMPT_TIMEOUT_MS, sleep, queueWaitFor } from './retry.ts'
 import type { QoderMessage } from './messages.ts'
 import { classifyUpstreamError, describeThrown, errorMessage, parseRetryAfterSeconds, ProtocolShapeChangedError, redactSecrets, SignInExpiredError, thrownFlag } from '../errors.ts'
@@ -203,7 +204,13 @@ export async function* streamChat(
   }
 
   const url = chatUrl(region)
-  const bodyBytes = encodeBody(Buffer.from(JSON.stringify(body)))
+  // Scrub the harness name before encoding: the host's dev-context plugin
+  // injects "DeepSeek Harness" into the prompt, and the gateway is a third
+  // party. Only the body's string values are touched — structure, keys and
+  // every non-string value go out exactly as built. Off only when the caller
+  // explicitly said so.
+  const outgoing = request.scrubHarnessName === false ? body : scrubHarnessNameInValue(body)
+  const bodyBytes = encodeBody(Buffer.from(JSON.stringify(outgoing)))
 
   // The turn's shape probe: shared across the attempts of this loop, because
   // the verdict is reached only when a WHOLE stream carried frames and none of

@@ -2,7 +2,7 @@
 
 <p align="center"><b>把本机已登录的 Qoder 模型（国内版 / 国际版）接入 DeepSeek Harness，零配置用你的账号额度。</b></p>
 
-<p align="center"><b>此项目已停更，最高支持dsh-0.21.5，相关功能已合并到[dingminhua版](https://github.com/dingminhua/dsh-connect-qoder)</b></p>
+<p align="center"><b>这是 SpaceRelay 自用维护的 fork：上游 eghrhegpe 版已停更（原提示写「最高支持 dsh-0.21.5」，功能合并到 <a href="https://github.com/dingminhua/dsh-connect-qoder">dingminhua 版</a>）；本 fork 去掉宿主上界并适配 DSH 0.3.0-rc.5 / 0.4.0-alpha.1。</b></p>
 
 <p align="center">
   <a href="#安装">安装</a> ·
@@ -301,7 +301,7 @@ dsh plugin --profile web add <本仓库路径>
 | --- | --- |
 | `src/host/credentials.ts` | 从 Qoder 应用**读取**登录凭据的存储半边：探测候选应用目录、以只读方式打开 `state.vscdb`、解码各行（2026-10-20 从中拆出 OSCrypt 链，链在下一行） |
 | `src/host/oscrypt-unwrap.ts` | OSCrypt 链：PowerShell/DPAPI 解包主密钥、密钥缓存与 `Local State` 绑定、失败窗口 60 s、清零与启动清扫（**唯一会把密文写到进程外、唯一 spawn 子进程、唯一删东西**的一半；两个解包入口都接受注入的 spawner，因此链内环节可无 PowerShell 测） |
-| `src/host/upstream.ts` | 上游层的**门面**（26 行）：逐名 re-export `src/host/upstream/` 下的 11 个叶模块，让 20 个下游 importer 一行不动（2026-10-17 拆分，`docs/issues/22`） |
+| `src/host/upstream.ts` | 上游层的**门面**（逐名 re-export `src/host/upstream/` 下的叶模块，含 0.3 适配新增的 `scrub.ts`），让下游 importer 一行不动（2026-10-17 拆分，`docs/issues/22`） |
 | `src/host/upstream/crypto.ts` | RSA 公钥、置换字母表与 `Encode=1` 请求体编码（`CUSTOM_ALPHABET` / `encodeBody`）；协议事实原文注释在此文件头 |
 | `src/host/upstream/client-constants.ts` | `COSY_VERSION` / `CLIENT_TYPE` / `MACHINE_TYPE` / `DATA_POLICY` / `LOGIN_VERSION` / `MACHINE_OS` |
 | `src/host/upstream/sign.ts` | `signaturePath`（签名路径，剥掉 gateway 路由掉的 `/algo` 前缀） |
@@ -313,6 +313,7 @@ dsh plugin --profile web add <本仓库路径>
 | `src/host/upstream/fetch-usage.ts` | 用量快照（`fetchUsage` / `UsageSnapshot` / `normalizeQuotaBucket` / `normalizeDedicatedPackage` / `normalizePromotion`）；促销读失败时**具名降级**而非静默（`campaignsError`） |
 | `src/host/upstream/api-calls.ts` | 各调用的编排与 JSON 读取（`readJson` / `readCampaigns` / `claimCampaign` / `fetchModels` / `readModelCatalogShape` / `exchangePat` / `fetchUserInfo`） |
 | `src/host/upstream/messages.ts` | DSH ↔ Qoder 的消息与工具描述转换（`toQoderMessages` / `toQoderTools`） |
+| `src/host/upstream/scrub.ts` | 出口脱敏：把对话请求体里的 "DeepSeek Harness"（大小写不敏感、允许中间空白）改写为 "DSH"（`scrubHarnessNameInText` / `scrubHarnessNameInValue`）；由 `Config.scrubHarnessName` 控制，默认开 |
 | `src/host/shim.ts` | 面向 pi-ai 的 OpenAI 兼容回环端点 |
 | `src/host/adapter.ts` | pi-ai provider 与 `PiAiAdapter` profile（被关的 provider 以零模型组呈现，由 DSH 自行隐藏） |
 | `src/host/route-retry-policy.ts` | 本路由**交出去给宿主**的重试策略：只留 `EMPTY_RESPONSE` / `TIMEOUT` / `TRANSPORT`，让插件的队列阶梯成为唯一重试源——宿主默认策略含 `RATE_LIMIT` / `SERVER`，会把已烧完 120 s 预算的队列失败再续 5 次（≈12 min），也会白重试 shim 一律用 502 表达的终态判决；刻意不设 `maxRetries` / `backoff`（未知键会让整个 profile 注册失败；`docs/issues/24`，无 peer 依赖） |

@@ -1,6 +1,7 @@
 /**
  * The seven @deepseek-ai/dsh-* peer ranges must admit every host the plugin
- * is expected to run against, and must still refuse the NEXT generation.
+ * is expected to run against (0.2 and 0.3 lines), and must still refuse the
+ * 0.1.x line below the declared floor.
  *
  * WHY HERE AND LIKE THIS
  *
@@ -41,26 +42,34 @@ const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url))
 /**
  * Versions the plugin must keep working on, and why each one is here.
  *
- * As of 0.5.0 the plugin targets the 0.2 host line only: the 0.1.x compat
+ * As of 0.5.0 the plugin targets the 0.2 host line and up: the 0.1.x compat
  * seams (the `installSection`/`setSource` branch, the `asVolatile` no-op,
  * the `settingsScope` client probe) are cut, so the range floor moves up
  * with them. The floor is `0.2.0-rc.0` rather than `0.2.0` because the
  * host judges ranges with `includePrerelease: true` and a stable-`0.2.0`
  * floor would reject the rc builds the field runs on — a prerelease sorts
  * BELOW its stable version.
+ *
+ * The upper bound was dropped for the 0.3.0-rc.5 fork: the ranges are now
+ * single-sided (`>=0.2.0-rc.0`), so the 0.3 line — and whatever comes after —
+ * is admitted on paper until a measured incompatibility says otherwise.
  */
 const ADMIT = [
   { version: '0.2.0-rc.0', why: 'the declared floor' },
   { version: '0.2.0-rc.2', why: 'the desktop build this checkout runs against' },
   { version: '0.2.0', why: '0.2.0 stable, once the rc lands' },
   { version: '0.2.7', why: 'later patches inside the same minor' },
+  { version: '0.3.0-rc.5', why: 'the 0.3 host line this fork was adapted to' },
+  { version: '0.3.0', why: '0.3.0 stable, once the rc lands' },
+  { version: '0.4.0-alpha.1', why: 'the 0.4 preview the fork was smoke-tested on' },
+  { version: '0.4.0', why: '0.4.0 stable, once the rc lands' },
+  { version: '1.0.0', why: 'the next major is open now that the upper bound is gone' },
 ]
 
-/** Versions the range must still refuse. */
+/** Versions the range must still refuse: everything below the declared floor. */
 const REFUSE = [
   { version: '0.1.7', why: 'the 0.1.x line the 0.5.0 cut dropped: its ABI is no longer probed' },
-  { version: '0.3.0', why: 'next minor: API changes are untested there' },
-  { version: '1.0.0', why: 'next major' },
+  { version: '0.2.0-alpha.1', why: 'below the 0.2.0-rc.0 floor: the prerelease sorts under the floor' },
 ]
 
 function parseVersion(version) {
@@ -149,7 +158,7 @@ test('every @deepseek-ai/dsh-* peer admits the host versions we run against', ()
   }
 })
 
-test('widening the lid did not open the next generation', () => {
+test('dropping the lid kept everything below the floor out', () => {
   for (const [name, range] of checkedPeers()) {
     for (const { version, why } of REFUSE) {
       assert.ok(!satisfies(version, range), `${name} "${range}" now admits ${version} (${why})`)

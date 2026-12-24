@@ -449,6 +449,11 @@ export interface ChatTurnRequest {
   alwaysThinking: boolean
   reasoningEffort: string | undefined
   sessionId: string | undefined
+  /**
+   * Rewrite the literal "DeepSeek Harness" to "DSH" in the outgoing request
+   * body. Absent or `true` means on; only an explicit `false` disables it.
+   */
+  scrubHarnessName?: boolean
 }
 
 /** The async stream the shim pulls one chat turn from. */

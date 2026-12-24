@@ -147,13 +147,23 @@ test('the range admits every version this build was actually validated on', () =
   }
 })
 
-test('nothing outside the 0.x line sneaks in', () => {
-  // The lid is `<0.3` for every host peer. A `1.0.0`/`0.3.0` must stay out, and
-  // no range may be so open that it admits the next generation.
+test('nothing below the floor sneaks in', () => {
+  // The upper bound was dropped for the 0.3.0-rc.5 fork: every host peer is
+  // single-sided (`>=0.2.0-rc.0`), so the 0.3/0.4 lines are admitted on paper.
+  // What must stay out is everything below the declared floor: the 0.1.x line
+  // the 0.5.0 cut dropped and the prereleases under 0.2.0-rc.0.
   for (const [name, range] of hostPeers(manifest)) {
-    for (const version of ['0.3.0', '1.0.0']) {
-      assert.ok(!satisfies(version, range), `${name} "${range}" now admits ${version} (next generation)`)
+    // 0.2.0-rc.0-0 is NOT below the floor: semver sorts the alphanumeric
+    // identifier "0-0" after the numeric "0", so it sits above 0.2.0-rc.0.
+    for (const version of ['0.1.7', '0.2.0-alpha.1']) {
+      assert.ok(!satisfies(version, range), `${name} "${range}" now admits ${version} (below the floor)`)
     }
+  }
+  for (const version of ['0.3.0-rc.5', '0.4.0-alpha.1', '1.0.0']) {
+    assert.ok(
+      hostPeers(manifest).every(([, range]) => satisfies(version, range)),
+      `the single-sided range should admit ${version}`,
+    )
   }
 })
 

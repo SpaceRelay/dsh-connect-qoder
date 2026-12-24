@@ -34,6 +34,7 @@ export interface Preferences {
   imageOverrides?: VolatileRef<Record<string, unknown>>
   enabledRegions?: VolatileRef<Record<string, unknown>>
   useMaximumContextWindow?: VolatileRef<unknown>
+  scrubHarnessName?: VolatileRef<unknown>
 }
 
 /** The per-model image modes a saved override may hold. */
@@ -145,6 +146,22 @@ export function imageModeFor(preferences: Preferences | undefined, modelId: stri
  */
 export function preferMaximumContext(preferences: Preferences | undefined): boolean {
   return unwrapVolatile(preferences?.useMaximumContextWindow) === true
+}
+
+/**
+ * Whether to rewrite the literal "DeepSeek Harness" to "DSH" in outgoing chat
+ * request bodies.
+ *
+ * Default ON: the upstream gateway is a third party, and the harness name is
+ * injected into the prompt by the host's own dev-context plugin. Only an
+ * explicit `false` turns the rewrite off; an absent key and `true` both read
+ * as on, matching the field's `.default(true)` in the Config schema.
+ *
+ * @param preferences - the resolved settings.
+ * @returns true when outgoing bodies are scrubbed.
+ */
+export function preferScrubHarnessName(preferences: Preferences | undefined): boolean {
+  return unwrapVolatile(preferences?.scrubHarnessName) !== false
 }
 
 /**

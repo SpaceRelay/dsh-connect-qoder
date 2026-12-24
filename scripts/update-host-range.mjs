@@ -81,7 +81,7 @@ function fetchVersions(packageName) {
  *   0.2.1-rc.2  the runtime installed on the development machine; `npm test`
  *               and the desktop build both run against it
  */
-const VALIDATED_ON = ['0.2.0-rc.2', '0.2.1-rc.2']
+const VALIDATED_ON = ['0.2.0-rc.2', '0.2.1-rc.2', '0.3.0-rc.5']
 
 const manifest = JSON.parse(readFileSync(`${REPO_ROOT}package.json`, 'utf8'))
 const universe = fetchVersions(UNIVERSE_PACKAGE)

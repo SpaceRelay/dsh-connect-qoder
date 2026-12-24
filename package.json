@@ -2,16 +2,16 @@
   "name": "@eghrhegpe/dsh-connect-qoder",
   "displayName": "DSH Connect Qoder",
   "description": "Registers Qoder CN and international language models into DSH, fetching each model's rate automatically as it shifts with off-peak hours. It also provides a daily check-in, a usage pill and a credit lookup. Needs the Qoder login state on this machine, or one browser login.",
-  "version": "0.7.6",
+  "version": "0.7.7",
   "icon": "./icon.svg",
   "author": "eghrhegpe",
-  "homepage": "https://github.com/eghrhegpe/dsh-connect-qoder",
+  "homepage": "https://github.com/SpaceRelay/dsh-connect-qoder",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/eghrhegpe/dsh-connect-qoder.git"
+    "url": "git+https://github.com/SpaceRelay/dsh-connect-qoder.git"
   },
   "bugs": {
-    "url": "https://github.com/eghrhegpe/dsh-connect-qoder/issues"
+    "url": "https://github.com/SpaceRelay/dsh-connect-qoder/issues"
   },
   "keywords": [
     "dsh-plugin",
@@ -22,7 +22,8 @@
   ],
   "type": "module",
   "engines": {
-    "node": "^22.19.0 || >=24.0.0"
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.2.0-rc.0"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -88,7 +89,6 @@
     "client": {
       "inject": [
         "@deepseek-ai/dsh-client-ui-settings",
-        "@deepseek-ai/dsh-client-ui-settings-plugins",
         "@deepseek-ai/dsh-client-locale"
       ],
       "platform": "web"
@@ -96,13 +96,13 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.4 <5.0.0",
-    "@deepseek-ai/dsh-client-locale": ">=0.2.0-rc.0 <0.3",
-    "@deepseek-ai/dsh-client-ui-settings": ">=0.2.0-rc.0 <0.3",
-    "@deepseek-ai/dsh-home-paths": ">=0.2.0-rc.0 <0.3",
-    "@deepseek-ai/dsh-host-webserver": ">=0.2.0-rc.0 <0.3",
-    "@deepseek-ai/dsh-llm": ">=0.2.0-rc.0 <0.3",
-    "@deepseek-ai/dsh-llm-pi-ai": ">=0.2.0-rc.0 <0.3",
-    "@deepseek-ai/dsh-settings": ">=0.2.0-rc.0 <0.3",
+    "@deepseek-ai/dsh-client-locale": ">=0.2.0-rc.0",
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.2.0-rc.0",
+    "@deepseek-ai/dsh-home-paths": ">=0.2.0-rc.0",
+    "@deepseek-ai/dsh-host-webserver": ">=0.2.0-rc.0",
+    "@deepseek-ai/dsh-llm": ">=0.2.0-rc.0",
+    "@deepseek-ai/dsh-llm-pi-ai": ">=0.2.0-rc.0",
+    "@deepseek-ai/dsh-settings": ">=0.2.0-rc.0",
     "@deepseek-ai/schemastery": "^3.18.3",
     "@earendil-works/pi-ai": ">=0.85.0 <2.0.0"
   },

@@ -2,5 +2,8 @@
   "meta": {
     "title": "Qoder Model Access",
     "description": "Registers Qoder CN and international language models into DSH, fetching each model's rate automatically as it shifts with off-peak hours. It also provides a daily check-in, a usage pill and a credit lookup. Needs the Qoder login state on this machine, or one browser login."
+  },
+  "config": {
+    "scrubHarnessName": "Rewrite the literal \"DeepSeek Harness\" (case-insensitive, whitespace between the words allowed) to \"DSH\" in outgoing chat request bodies. On by default; turn off only when the body must be sent verbatim."
   }
 }

@@ -43,6 +43,7 @@ import {
   enabledIdsFor as resolveEnabledIds,
   imageModeFor as resolveImageMode,
   preferMaximumContext as prefersMaximumContext,
+  preferScrubHarnessName as prefersScrubHarnessName,
   regionEnabledFor as resolveRegionEnabled,
   resolvePreferences,
 } from './preferences.ts'
@@ -202,12 +203,28 @@ const ENABLED_REGIONS_FIELD = z
   .description('Per-region provider switch; a missing key is offered, only an explicit false disables')
   .volatile()
 
+/**
+ * Rewrite the literal "DeepSeek Harness" to "DSH" in outgoing chat request
+ * bodies.
+ *
+ * The host's dev-context plugin injects the harness name into the prompt, and
+ * the Qoder gateway is a third party. Default on: only an explicit `false`
+ * leaves the body as built. Not part of the card's save whitelist — set it in
+ * the plugin's configuration (cordis.patch.yml) instead.
+ */
+const SCRUB_HARNESS_NAME_FIELD = z
+  .boolean()
+  .default(true)
+  .description('Replace the literal "DeepSeek Harness" with "DSH" in outgoing chat request bodies')
+  .volatile()
+
 /** The plugin's whole configuration schema. */
 export const Config = z.object({
   useMaximumContextWindow: USE_MAXIMUM_CONTEXT_WINDOW_FIELD,
   imageOverrides: IMAGE_OVERRIDES_FIELD,
   enabledModelIds: ENABLED_MODEL_IDS_FIELD,
   enabledRegions: ENABLED_REGIONS_FIELD,
+  scrubHarnessName: SCRUB_HARNESS_NAME_FIELD,
 })
 
 /** Plugin-owned read-only route the settings card reads its model rows from. */
@@ -910,6 +927,7 @@ async function startRegion(
   sources: RegionSources | undefined,
   requestCounter: RequestCounter,
   tokenCounter: TokenCounter,
+  scrubHarnessNameFor: () => boolean,
 ): Promise<{ region: Region; runtime: RegionRuntime; shim: ShimHandle } | undefined> {
   const runtime = new RegionRuntime(region, ctx, sources?.device, sources?.credentials)
 
@@ -946,6 +964,8 @@ async function startRegion(
     resolveAlwaysThinking: (id) => runtime.entryFor(id)?.alwaysThinking === true,
     // Read on every listing so curating the roster reaches the picker live.
     resolveEnabledIds: () => enabledIdsFor(region.id),
+    // Read on every turn so toggling the setting reaches the wire live.
+    resolveScrubHarnessName: scrubHarnessNameFor,
     // A sign-in failure from the upstream means the cached credential is
     // stale; the next resolveCredential re-reads the app's store.
     invalidateCredential: () => runtime.invalidateCredential(),
@@ -1187,8 +1207,9 @@ async function activate(ctx: HostContext, config: Record<string, unknown>): Prom
   })
   // 多日历史的进程内缓存（usage 路由轮询时复用），与计数器同生命周期。
   const globalTokenHistoryCache = createTokenHistoryCache()
+  const scrubHarnessNameFor = () => prefersScrubHarnessName(current())
   for (const region of REGIONS) {
-    const entry = await startRegion(region, ctx, enabledIdsFor, regionSources.get(region.id), globalRequestCounter, globalTokenCounter)
+    const entry = await startRegion(region, ctx, enabledIdsFor, regionSources.get(region.id), globalRequestCounter, globalTokenCounter, scrubHarnessNameFor)
     if (entry !== undefined) started.push(entry)
   }
   if (started.length === 0) {
@@ -1461,7 +1482,7 @@ async function activate(ctx: HostContext, config: Record<string, unknown>): Prom
       pendingStarts.add(region.id)
       let entry: Awaited<ReturnType<typeof startRegion>>
       try {
-        entry = await startRegion(region, ctx, enabledIdsFor, regionSources.get(region.id), globalRequestCounter, globalTokenCounter)
+        entry = await startRegion(region, ctx, enabledIdsFor, regionSources.get(region.id), globalRequestCounter, globalTokenCounter, scrubHarnessNameFor)
       } finally {
         // Cleared on both paths, so a failed start does not wedge the region
         // out of every future reload — that would trade a leak for a region

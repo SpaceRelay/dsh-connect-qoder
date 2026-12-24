@@ -306,21 +306,21 @@ test('A: the host declares conversation.input.right as a session-scoped list slo
 
 test('B: the host actually renders conversation.input.right (and left)', { skip: conversationRoot === undefined }, () => {
   const js = readFileSync(`${conversationRoot}/lib/client.js`, 'utf8')
-  assert.match(js, /renderSlot\(["']conversation\.input\.right["']/)
-  assert.match(js, /renderSlot\(["']conversation\.input\.left["']/)
+  assert.match(js, /renderSlot\(["'`]conversation\.input\.right["'`]/)
+  assert.match(js, /renderSlot\(["'`]conversation\.input\.left["'`]/)
 })
 
 test('C: the session adapter declares and serves the projection keyed hook', { skip: sessionRoot === undefined }, () => {
   const js = readFileSync(`${sessionRoot}/lib/client.js`, 'utf8')
-  assert.match(js, /keyedHooks:\s*\[["']projection["']\]/)
+  assert.match(js, /keyedHooks:\s*\[["'`]projection["'`]\]/)
   assert.match(js, /projections\.faceOf/)
 })
 
 test('D: the renderer materializes session scopes strictly (optional=false)', { skip: rendererRoot === undefined }, () => {
   const js = readFileSync(`${rendererRoot}/lib/client.js`, 'utf8')
   assert.match(js, /materializeStandardBinding\(binding,\s*optional/)
-  assert.match(js, /materializeStandardBinding\(scopeBinding,\s*scope\s*===\s*["']session-maybe["']/)
-  assert.match(js, /if \(source === void 0 && !optional\) throw/)
+  assert.match(js, /materializeStandardBinding\(scopeBinding,\s*scope\s*===\s*["'`]session-maybe["'`]/)
+  assert.match(js, /if\s*\(\s*source\s*===\s*void 0\s*&&\s*!optional\s*\)\s*throw/)
 })
 
 /* ---------------------------------------------------------------- */

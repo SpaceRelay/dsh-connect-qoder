@@ -6,6 +6,16 @@
 
 ---
 
+## 0.7.7 — 2026-12-25
+
+**适配 DSH 0.3.0-rc.5（SpaceRelay fork）**
+
+- 声明只设下界：7 个 `@deepseek-ai/dsh-*` peer 与新增的 `engines.dsh` 都改成 `>=0.2.0-rc.0`，不再挡 0.3 与之后的版本。
+- 修复 0.3 宿主下的图片预算：模型 profile 补上 `requestImageBudgetCount: 20`，此前缺这个字段会让单图字节上限算成 NaN。
+- 对话请求超时从 60 秒放宽到 300 秒（与手工改过的本机版一致）。
+- 新增出口脱敏开关 `scrubHarnessName`（默认开）：发往 Qoder 的对话请求体里，"DeepSeek Harness"（大小写不敏感、允许中间空白）会被改写为 "DSH"。
+- 客户端声明里删掉 0.3 已不存在的 `@deepseek-ai/dsh-client-ui-settings-plugins`；卡片契约测试的字符串匹配兼容宿主改用反引号模板字符串的写法。
+
 ## 0.7.6 — 2026-10-23
 
 **Qoder 上了新模型，胶囊上会有个「· N 新模型」**
