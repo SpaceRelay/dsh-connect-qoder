@@ -8,16 +8,7 @@
   <a href="#安装">安装</a> ·
   <a href="#工作原理">工作原理</a> ·
   <a href="CHANGELOG.md">更新日志</a> ·
-  <a href="https://github.com/eghrhegpe/dsh-connect-qoder/issues">问题反馈</a>
-</p>
-
-<p align="center">
-  <a href="https://www.npmjs.com/package/@eghrhegpe/dsh-connect-qoder"><img src="https://img.shields.io/npm/v/@eghrhegpe/dsh-connect-qoder?style=flat-square&label=npm&color=cb3837" alt="npm version"></a>
-  <a href="https://www.npmjs.com/package/@eghrhegpe/dsh-connect-qoder"><img src="https://img.shields.io/npm/d18m/@eghrhegpe/dsh-connect-qoder?style=flat-square&label=downloads&color=cb3837" alt="npm downloads"></a>
-  <a href="https://github.com/eghrhegpe/dsh-connect-qoder/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/eghrhegpe/dsh-connect-qoder/ci.yml?branch=main&style=flat-square&label=tests" alt="test status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/eghrhegpe/dsh-connect-qoder?style=flat-square" alt="MIT license"></a>
-  <a href="https://github.com/eghrhegpe/dsh-connect-qoder/stargazers"><img src="https://img.shields.io/github/stars/eghrhegpe/dsh-connect-qoder?style=flat-square" alt="GitHub stars"></a>
-  <a href="https://dshfind.com/plugins/eghrhegpe/dsh-connect-qoder"><img src="https://dshfind.com/api/badge/eghrhegpe/dsh-connect-qoder" alt="dshfind plugin"></a>
+  <a href="https://github.com/SpaceRelay/dsh-connect-qoder/issues">问题反馈</a>
 </p>
 
 把本机已登录的 **Qoder** 模型接入 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)，
@@ -36,7 +27,7 @@
 没有这个字段，插件能证明的只有「本机上次记下的名册里没有它」。所以首次运行只播种不宣布，
 只列最近 7 天内首见的，见 `docs/issues/25`。
 
-![输入框旁的用量胶囊，展开后是用量面板：余额 8%、剩余 2,222 Credits、今日请求 612 次、7 天趋势图与今日签到状态](https://raw.githubusercontent.com/eghrhegpe/dsh-connect-qoder/master/assets/qoder-usage-capsule.png)
+![输入框旁的用量胶囊，展开后是用量面板：余额 8%、剩余 2,222 Credits、今日请求 612 次、7 天趋势图与今日签到状态](https://raw.githubusercontent.com/SpaceRelay/dsh-connect-qoder/dsh-0.3/assets/qoder-usage-capsule.png)
 
 ## 工作原理
 
@@ -137,36 +128,36 @@ CI 的 Ubuntu 绿灯说明**测试**在那边能跑，不等于零配置在 Linu
 
 ## 安装
 
-### 从 npm 安装（推荐）
+### 在本机 desktop profile 使用（当前自用 fork）
+
+本机 `desktop` profile 已用本地 `link:` 安装这个仓库，Host 直接加载仓库里的 `lib/`。新机器或需要重新登记时：
+
+```sh
+dsh plugin --profile desktop add "<本仓库路径>"
+```
+
+也可以从 fork 的 GitHub 源安装（分支 `dsh-0.3`）：
 
 ```
-dsh plugin --profile web add @eghrhegpe/dsh-connect-qoder
+github:SpaceRelay/dsh-connect-qoder#dsh-0.3
 ```
 
-### 从 DSH 市场安装（DSH 桌面用户）
+### 与上游包的关系
 
 > 本仓库是 [hdhgsysh/dsh-connect-qoder](https://github.com/hdhgsysh/dsh-connect-qoder) 的 fork。
-
-可在 DSH 的「插件市场」里粘贴这个源：
-
-```
-github:eghrhegpe/dsh-connect-qoder
-```
 
 `github:` 源是**零配置**的：宿主产物 `lib/`（host + client bundle）随仓库提交，克隆即可加载，
 安装过程不需要批准构建脚本、也不需要拉 devDependencies。若 DSH 反而提示该包有待批准的构建
 脚本，说明它拿到了一份缺 `lib/` 的旧克隆——删掉重装即可（`lib/` 自 `docs/issues/19` 起必须
 入库，CI 有新鲜度门禁）。
 
-> 注意：npm 上不带 scope 的 `dsh-connect-qoder` 由上游发布，**装到的是上游那份**；
-本 fork 自己发的是 scoped 包 `@eghrhegpe/dsh-connect-qoder`（上面那条），二者不是同一个包。
-npm 安装每次发布都会现场重建产物（`prepack`），**同版本号下 npm 的产物比仓库提交里更新的
-可能性更大**——追新走 npm，`github:` 源装的是对应提交时刻的产物。
+> npm 上的 `@eghrhegpe/dsh-connect-qoder` 与 `github:eghrhegpe/dsh-connect-qoder` 指向上游发布，
+> 不含本 fork 的 DSH 0.3 适配；装到的是上游那份。当前自用维护以本仓库 `dsh-0.3` 分支为准。
 
-或本地开发模式：
+本机登记的等价本地开发模式：
 
 ```sh
-dsh plugin --profile web add <本仓库路径>
+dsh plugin --profile desktop add "<本仓库路径>"
 ```
 
 本地开发时 `lib/` 对应的是**提交时刻**的源码：改过 `src/` 后先
@@ -242,7 +233,7 @@ dsh plugin --profile web add <本仓库路径>
 - **卡片接口只接受同源请求**（安全）：**十二条**路由里**七条是 POST 且能改状态**——「签到领积分」
   （真实账号变更）、「保存模型勾选与图像模式」（`__save`）、「重读登录」、「在线确认」，
   以及设备登录那一组的**三条写路由**：「开授权页」、「取消」、「**登出并删掉本插件存的凭据**」。
-  逐条方法、能否改状态、谁在调用见 [docs/ROUTES.md](https://github.com/eghrhegpe/dsh-connect-qoder/blob/master/docs/ROUTES.md)
+  逐条方法、能否改状态、谁在调用见 [docs/ROUTES.md](docs/ROUTES.md)
   （本仓路由的唯一清单；改路由必须同步那张表）。这些接口此前只按"来源主机名是不是
   本机"判断，因此**本机任意端口上的任意 HTTP 服务**都能让它的网页代为调用（浏览器会挡跨域
   读响应，但操作已经发生）。现在要求来源的**地址与端口**与请求实际拨到的地址一致
@@ -283,17 +274,16 @@ dsh plugin --profile web add <本仓库路径>
 
 **npm 包里只有 6 项**：`lib/`、`locale/*.json`、`cordis.patch.yml`、`icon.svg`、`README.md`、
 `CHANGELOG.md`（即 `package.json` 的 `files`；另有 npm 无论如何都会打包的 `LICENSE`）。
-`docs/`、`AGENTS.md`、`src/`、`test/`、`probe/`、`scripts/`、`assets/` 都在仓库里、**不在包里**
-——registry 页面上点这些路径会 404，请到 GitHub 仓库看。本文的截图因此一律写成
-`raw.githubusercontent.com` 绝对地址（相对路径在 registry 页面上是裂图）。
+`docs/`、`AGENTS.md`、`src/`、`test/`、`probe/`、`scripts/`、`assets/` 都在 fork 仓库里。
+本文的截图使用 fork 仓库 `dsh-0.3` 分支的 `raw.githubusercontent.com` 绝对地址，查看时需联网。
 
 阅读顺序按身份分，别从头读到尾：
 
 | 你是 | 读到哪为止 | 之后去哪 |
 |---|---|---|
-| **装它 / 用它** | 「已知行为」这一节结束 | 没有必须再读的；遇到现象先查 [`docs/README.md`](https://github.com/eghrhegpe/dsh-connect-qoder/blob/master/docs/README.md) 里的 `howto/symptom-triage.md`（按屏幕原文排） |
-| **改它 / 审它** | 继续往下：「目录」（逐文件职责）、「构建产物」、「测试」 | [`docs/README.md`](https://github.com/eghrhegpe/dsh-connect-qoder/blob/master/docs/README.md) 的完整地图：缺口 `KNOWN_GAPS.md`、路由契约 [`ROUTES.md`](https://github.com/eghrhegpe/dsh-connect-qoder/blob/master/docs/ROUTES.md)、平台事实 `docs-qoder-cn/` |
-| **AI 协作会话** | — | [`AGENTS.md`](https://github.com/eghrhegpe/dsh-connect-qoder/blob/master/AGENTS.md)（**不随包发布**，只在仓库里）：验证怎么跑、红线、门禁真源 |
+| **装它 / 用它** | 「已知行为」这一节结束 | 没有必须再读的；遇到现象先查 [`docs/README.md`](docs/README.md) 里的 `howto/symptom-triage.md`（按屏幕原文排） |
+| **改它 / 审它** | 继续往下：「目录」（逐文件职责）、「构建产物」、「测试」 | [`docs/README.md`](docs/README.md) 的完整地图：缺口 `KNOWN_GAPS.md`、路由契约 [`ROUTES.md`](docs/ROUTES.md)、平台事实 `docs-qoder-cn/` |
+| **AI 协作会话** | — | [`AGENTS.md`](AGENTS.md)（**不随包发布**，只在仓库里）：验证怎么跑、红线、门禁真源 |
 
 ## 目录
 
@@ -548,10 +538,11 @@ React、不碰 DOM、不发 `fetch`。这不是顺手为之，是为了让测它
 `@deepseek-ai/*`，由宿主在运行时提供，不在公共 registry 上，npm 自动安装 peer 会在装到
 devDependencies 之前就失败。
 
-**本机两份安装形态不同、这是有意的**：`web` profile 是指向本仓库的符号链接（开发态，改完刷新
-即生效）；`desktop` profile 走 **npm 官方安装**，与真实用户同形态，跑的是已发布版。桌面端要试本地
-代码：`dsh plugin add <本仓库路径> --profile desktop`。
-（形态定义与"版本号相同 ≠ 内容相同"这条坑见 [AGENTS.md](https://github.com/eghrhegpe/dsh-connect-qoder/blob/master/AGENTS.md)「工作目录与装载方式」。）
+**当前本机只装在 `desktop` profile，且是本地 `link:` 开发态**：profile 的依赖以 `link:` 指向本仓，
+`node_modules/@eghrhegpe/dsh-connect-qoder` 随之指向这里，改源码并重建 `lib/` 后由 desktop 加载。
+2026-12-26 复核：`web` profile 已清空（0 个依赖、8 个官方
+bundle），不再装本插件，旧的 web 符号链接与 `~/.dsh/plugins/dsh-connect-qoder` 副本都已不存在。
+装载细节见 [AGENTS.md](AGENTS.md)「工作目录与装载方式」。
 
 CI 在 Node 22.19 / 24 × Ubuntu / Windows 上跑（`.github/workflows/test.yml`）——
 Windows 不是冗余：shim 绑定回环监听、目录缓存依赖 rename 覆盖、凭据读取要调
@@ -654,5 +645,5 @@ Qoder 当前的服务条款，请自行判断。
 MIT，全文见 [LICENSE](./LICENSE)。
 
 第三方内容与出处（`docs/docs-qoder-cn/` 的 8 份官方文档转换件、上游产品与开发期工具链）逐项见
-[THIRD_PARTY_NOTICES.md](https://github.com/eghrhegpe/dsh-connect-qoder/blob/master/THIRD_PARTY_NOTICES.md)
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 （同样**不随 npm 包发布**）。

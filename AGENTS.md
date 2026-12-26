@@ -57,23 +57,25 @@ DSH 插件：把本机已登录的 **Qoder**（国内版 `qoder-cn` / 国际版 
    `node --test` 直接 import `src/**/*.ts`，Node 的剥类型加载器不认 `.tsx`
    （实测 `ERR_UNKNOWN_FILE_EXTENSION`），所以凡是测试会直接 import 的模块必须留在 `.ts`。
    别把规则层"顺手迁回" `.tsx`，也别把还原期的写法当新代码风格扩散。
-4. **宿主 ABI 只认 0.2 代**（0.5.0 起）：`installSection`/`settingsScope` 双探测与
-   `asVolatile` 退化已删——宿主 0.2.0-rc.x 实测已无这两个面。peer 下限 `>=0.2.0-rc.0`
-   是刻意的（宿主用 `includePrerelease` 判兼容，`>=0.2.0` 会把 rc 挡在门外）。
-   取证与决定记录在 `docs/history/0.5.0-abi-cutover.md`；别把旧 ABI 分支"顺手"加回来。
+4. **宿主兼容声明从 0.7.7 起只设下界**：0.5.0 起删掉的 `installSection`/`settingsScope`
+   双探测与 `asVolatile` 退化属于 0.2 时代的历史，取证见 `docs/history/0.5.0-abi-cutover.md`。
+   SpaceRelay fork 0.7.7 为适配 DSH 0.3.0-rc.5，去掉了 7 个 `@deepseek-ai/dsh-*` peer 的
+   `<0.3` 上界，并新增 `engines.dsh: ">=0.2.0-rc.0"`（宿主判定 engines 优先）。
+   下限写成 `>=0.2.0-rc.0` 是刻意的：宿主用 `includePrerelease` 判兼容，`>=0.2.0`
+   会把 rc 挡在门外。0.4.0-alpha.1 只在声明层放行，未做整套运行验收；别把旧 ABI 分支
+   "顺手"加回来，也别把已经去掉的 `<0.3` 上界恢复。
 
 ## 工作目录与装载方式（先搞清你改的东西怎么生效）
 
-- 本目录 `~/.dsh/plugins/dsh-connect-qoder` 是**开发副本**，web 端以符号链接载入：
-  `~/.dsh/profiles/web/node_modules/@eghrhegpe/dsh-connect-qoder` → 本目录。
+- 当前开发仓就是本仓（SpaceRelay 维护的 fork，分支 `dsh-0.3`）。desktop profile 的依赖以本地
+  `link:` 指向本仓，`~/.dsh/profiles/desktop/node_modules/@eghrhegpe/dsh-connect-qoder` 随之指向这里；
+  装的就是本地构建产物。
+- 2026-12-26 复核：web profile 已清空（0 个依赖、8 个官方 bundle），不装本插件；旧
+  `~/.dsh/plugins/dsh-connect-qoder` 副本与 `~/.dsh/profiles/web/node_modules` 下的符号链接都不存在。
 - 浏览器与 Host 实际执行的是 **`lib/` 产物，不是 `src/`**。只改 `src/` 不 rebuild，界面不会变。
-- **两个 profile 的装法不同，这是有意的，别当漂移去追**：web 是 `link:` 到本目录（开发态，改完
-  刷新即生效）；desktop 走 **npm 官方安装**（`profiles/desktop/package.json` 里是
-  `"@eghrhegpe/dsh-connect-qoder": "<已发布版本>"`），与真实用户同形态，跑的是**已发布版、不含本仓库
-  未发布的提交**——两边 `version` 相同 ≠ 内容相同，那是"版本陷阱"而不是缺陷。桌面端要试本地代码
-  才临时 `dsh plugin add <本仓库路径> --profile desktop`（那会破坏"官方安装"这个形态）。
-  以 `~/.dsh/profiles/{web,desktop}/node_modules` 里的实际形态为准，别信文档。
-  曾有的 `verify:deploy` 漂移检查已于 2026-10-20 删除（它从不在 `npm run verify` 与 CI 里）。
+- 现在 desktop 就是本地 `link:` 开发态，改源码后跑构建，由 desktop 加载本仓 `lib/`；不再有
+  "web 开发副本、desktop 另跑 npm 已发布版"的双轨。以后若改动 profile 装法，以
+  `~/.dsh/profiles/desktop/package.json` 与 `node_modules` 的真实指向为准。
 - `lib/client.js` 头部自带「Generated … edit the sources, not this file」——**禁止手改产物**。
 - `lib/` 是**受版本管理的产物**（`docs/issues/19`）：改 `src/` 后 `npm run build` 并把 `lib/`
   与源码**同一次提交**。这是 DSH 市场 `github:` 源安装能开箱即用的前提（不入库装出来的插件
@@ -83,10 +85,10 @@ DSH 插件：把本机已登录的 **Qoder**（国内版 `qoder-cn` / 国际版 
 
 | 要找什么 | 位置 |
 |---|---|
-| **同类插件实载副本**（含完整源码仓库的：sensenova / agnes 带 `src`、`AGENTS.md`、`upstream/`） | `~/.dsh/profiles/web/node_modules/` |
-| **本卡片的设计母版**（双 region tab 栏的原始形态，正经 `.tsx` 工程） | `~/.dsh/profiles/web/node_modules/dsh-connect-sensenova-token-plan/upstream/dsh-connect-workbuddy-main/`，卡片在 `src/client/WorkBuddyCard.tsx` |
-| 桌面端安装版（含全部官方包 asar） | `%LOCALAPPDATA%\Programs\DeepSeek Harness\resources\app.asar`（asar 头偏移：JSON 长度 @12，内容 @16） |
-| 官方纯 React 组件库 | asar 内 `dsh/node_modules/@deepseek-ai/dsh-client-ui-primitives`（导出 `Button/Switch/Checkbox/Input/Pill/SegmentedControl/SegmentedTabs/StateDot/Tooltip/Modal…`，零 cordis，读 `--dsw-*` token） |
+| **同类插件的自维护源码** | 工作区兄弟仓 `dsh-connect-sensenova-token-plan`（desktop 也以 `link:` 指向它）；原 `~/.dsh/profiles/web/node_modules/` 下的实载副本已随 web 清空移除。 |
+| **本卡片的设计母版** | 原 `~/.dsh/profiles/web/node_modules/dsh-connect-sensenova-token-plan/upstream/dsh-connect-workbuddy-main/` 已不存在，当前工作区没有这份母版副本；不要继续按旧路径找 `WorkBuddyCard.tsx`。 |
+| 当前桌面安装版（0.3.0-rc.5 解包布局） | `%LOCALAPPDATA%\Programs\DeepSeek Harness\resources\app\dsh\`。当前 `resources\app.asar` 不存在，别按 asar 头偏移解析。 |
+| 官方纯 React 组件库 | `%LOCALAPPDATA%\Programs\DeepSeek Harness\resources\app\dsh\node_modules\@deepseek-ai\dsh-client-ui-primitives`（当前安装实存，导出 `Button/Switch/Checkbox/Input/Pill/SegmentedControl/SegmentedTabs/StateDot/Tooltip/Modal…`，零 cordis，读 `--dsw-*` token） |
 
 **用官方组件的规矩**：在 `package.json` 的 `dsh.client.inject` 加包名，并让 client 构建把它
 external（参照已 inject primitives 的 `dsh-connect-workbuddy`）。注意生态现状：workbuddy 虽
