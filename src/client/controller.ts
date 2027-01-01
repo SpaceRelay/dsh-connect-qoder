@@ -54,11 +54,13 @@ export interface ControllerModelRow {
 	[key: string]: unknown
 }
 
-/** The three fields the card persists, staged and saved. */
+/** The four settings the card persists, staged and saved. */
 export interface EditableState {
 	imageOverrides: Record<string, string>
 	maxWindow: boolean
 	enabledIds: Record<string, string[]>
+	/** Replace the harness name in outgoing chat request bodies (default on). */
+	scrubHarnessName: boolean
 }
 
 /** Normalise whatever the saved map holds into one of {@link IMAGE_MODES}. */
@@ -127,6 +129,9 @@ export function initialEditableState(value: unknown): EditableState {
 			record.enabledModelIds !== null && typeof record.enabledModelIds === "object"
 				? (record.enabledModelIds as Record<string, string[]>)
 				: {},
+		// Only an explicit false turns scrubbing off; missing or malformed
+		// values keep the host default on.
+		scrubHarnessName: record.scrubHarnessName !== false,
 	};
 }
 
@@ -156,11 +161,13 @@ export class QoderCardController<M extends ControllerModelRow = ControllerModelR
 			imageOverrides: { ...initial.imageOverrides },
 			maxWindow: initial.maxWindow,
 			enabledIds: { ...initial.enabledIds },
+			scrubHarnessName: initial.scrubHarnessName,
 		};
 		this.saved = {
 			imageOverrides: { ...initial.imageOverrides },
 			maxWindow: initial.maxWindow,
 			enabledIds: { ...initial.enabledIds },
+			scrubHarnessName: initial.scrubHarnessName,
 		};
 		this.snapshot = this.build();
 	}
@@ -202,11 +209,13 @@ export class QoderCardController<M extends ControllerModelRow = ControllerModelR
 			imageOverrides: { ...next.imageOverrides },
 			maxWindow: next.maxWindow,
 			enabledIds: { ...next.enabledIds },
+			scrubHarnessName: next.scrubHarnessName,
 		};
 		this.staged = {
 			imageOverrides: { ...next.imageOverrides },
 			maxWindow: next.maxWindow,
 			enabledIds: { ...next.enabledIds },
+			scrubHarnessName: next.scrubHarnessName,
 		};
 		this.lastSave = undefined;
 		this.publish();
@@ -261,6 +270,12 @@ export class QoderCardController<M extends ControllerModelRow = ControllerModelR
 		this.publish();
 	}
 
+	setScrubHarnessName(on: boolean): void {
+		this.staged.scrubHarnessName = on;
+		this.lastSave = undefined;
+		this.publish();
+	}
+
 	setQuery(query: string): void {
 		this.query = query;
 		// View-only: never part of `dirty`, never persisted.
@@ -273,7 +288,7 @@ export class QoderCardController<M extends ControllerModelRow = ControllerModelR
 	}
 
 	/**
-	 * Persist the three editable fields through the injected writer.
+	 * Persist the four editable fields through the injected writer.
 	 *
 	 * Each write is verified upstream of this class (the host endpoint's
 	 * read-back in `writeSettingsField`), so a rejection raises here rather than
@@ -291,10 +306,12 @@ export class QoderCardController<M extends ControllerModelRow = ControllerModelR
 			results.push(await persist("enabledModelIds", this.staged.enabledIds));
 			results.push(await persist("imageOverrides", this.staged.imageOverrides));
 			results.push(await persist("useMaximumContextWindow", this.staged.maxWindow));
+			results.push(await persist("scrubHarnessName", this.staged.scrubHarnessName));
 			this.saved = {
 				imageOverrides: { ...this.staged.imageOverrides },
 				maxWindow: this.staged.maxWindow,
 				enabledIds: { ...this.staged.enabledIds },
+				scrubHarnessName: this.staged.scrubHarnessName,
 			};
 			// A clean "已保存" is owed only for a value the endpoint read back out
 			// of the document. The 404-legacy scope fallback instead resolves with
@@ -318,6 +335,7 @@ export class QoderCardController<M extends ControllerModelRow = ControllerModelR
 			imageOverrides: { ...this.saved.imageOverrides },
 			maxWindow: this.saved.maxWindow,
 			enabledIds: { ...this.saved.enabledIds },
+			scrubHarnessName: this.saved.scrubHarnessName,
 		};
 		this.lastSave = undefined;
 		this.publish();
@@ -339,7 +357,8 @@ export class QoderCardController<M extends ControllerModelRow = ControllerModelR
 		const dirty =
 			JSON.stringify(this.staged.imageOverrides) !== JSON.stringify(this.saved.imageOverrides) ||
 			JSON.stringify(this.staged.enabledIds) !== JSON.stringify(this.saved.enabledIds) ||
-			this.staged.maxWindow !== this.saved.maxWindow;
+			this.staged.maxWindow !== this.saved.maxWindow ||
+			this.staged.scrubHarnessName !== this.saved.scrubHarnessName;
 		const regionModels = this.models.filter((model) => model.region === this.activeRegion);
 		const regionAllTicked =
 			regionModels.length > 0 &&
@@ -357,6 +376,7 @@ export class QoderCardController<M extends ControllerModelRow = ControllerModelR
 			imageOverrides: this.staged.imageOverrides,
 			maxWindow: this.staged.maxWindow,
 			enabledIds: this.staged.enabledIds,
+			scrubHarnessName: this.staged.scrubHarnessName,
 			dirty,
 			saving: this.saving,
 			lastSave: this.lastSave,

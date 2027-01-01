@@ -56,8 +56,10 @@ const REGIONS = [
 ]
 
 /** A fetch stub answering the plugin's own routes from an in-memory model. */
-function routeStub({ models = [model({})], accountRegions = REGIONS, usageRegions = [], usageCheckin, saveStatus = 200, imageOverrides = {} } = {}) {
+function routeStub({ models = [model({})], accountRegions = REGIONS, usageRegions = [], usageCheckin, saveStatus = 200, saveFailField = /** @type {string | undefined} */ (undefined), imageOverrides = {}, scrubHarnessName = true } = {}) {
   const calls = []
+  /** @type {Array<Record<string, unknown>>} */
+  const saves = []
   const seen = (url) => { calls.push(String(url)); return calls }
   const json = (value) => ({
     ok: true,
@@ -73,6 +75,7 @@ function routeStub({ models = [model({})], accountRegions = REGIONS, usageRegion
         imageOverrides,
         enabledModelIds: {},
         useMaximumContextWindow: false,
+        scrubHarnessName,
         refreshedAt: 1750000000000,
       })
     }
@@ -85,15 +88,19 @@ function routeStub({ models = [model({})], accountRegions = REGIONS, usageRegion
       return usageCheckin === undefined ? json({ regions: usageRegions }) : json({ regions: usageRegions, checkin: usageCheckin })
     }
     if (path.includes('/__save')) {
+      const payload = JSON.parse(init?.body ?? '{}')
+      saves.push(payload)
+      const refused = saveStatus < 200 || saveStatus >= 300 || payload.field === saveFailField
       return {
-        ok: saveStatus >= 200 && saveStatus < 300,
-        status: saveStatus,
-        json: async () => (saveStatus < 300 ? { ok: true, value: init?.body } : { ok: false, errorName: 'SettingsSaveError', error: 'refused' }),
+        ok: !refused,
+        status: refused ? saveStatus : 200,
+        json: async () => (refused ? { ok: false, errorName: 'SettingsSaveError', error: 'refused' } : { ok: true, value: payload.value }),
       }
     }
     throw new Error(`unexpected fetch: ${path}`)
   }
   fetch.calls = calls
+  fetch.saves = saves
   return fetch
 }
 
@@ -901,6 +908,81 @@ test('every setting the commit bar saves renders above it', async () => {
     all.indexOf(switches) < all.indexOf(bar),
     'the persisted switch row must render above the commit bar, not below it',
   )
+})
+
+test('the scrub switch starts on, and turning it off writes false only when saved', async () => {
+  const fetchStub = routeStub({ models: [model({ id: 'm1', name: 'Alpha' })] })
+  const { container, react } = await mount({ fetch: fetchStub })
+
+  const scrub = container.querySelector('input[aria-label="把请求里的 DeepSeek Harness 换成 DSH"]')
+  assert.ok(scrub !== null, 'the outgoing-request scrub switch is missing')
+  assert.equal(scrub.checked, true, 'scrubbing must start on when the host omits the field')
+  assert.match(scrub.closest('label').textContent, /DeepSeek Harness.*DSH/)
+  assert.match(scrub.closest('label').title, /默认开启/)
+  const save = [...container.querySelectorAll('.dsm-qoder-actions-save button')].find((b) => text(b) === '保存')
+  assert.ok(save !== undefined, 'no save button')
+  assert.equal(save.disabled, true, 'an untouched card has nothing to save')
+
+  await update(react, () => scrub.click())
+  assert.equal(scrub.checked, false, 'clicking must turn the switch off in the card')
+  assert.equal(save.disabled, false, 'the unsaved switch must enable the save button')
+  assert.equal(fetchStub.saves.length, 0, 'flipping the switch alone must not write anything')
+
+  await update(react, () => save.click())
+  for (let i = 0; i < 8; i++) await update(react, () => {})
+  assert.deepEqual(fetchStub.saves.map((s) => s.field), [
+    'enabledModelIds', 'imageOverrides', 'useMaximumContextWindow', 'scrubHarnessName',
+  ])
+  assert.equal(fetchStub.saves.at(-1)?.value, false, 'the save must carry the boolean false')
+  assert.ok(text(container.querySelector('.dsm-qoder-actions-save .dsm-qoder-state')).includes('已保存'))
+  assert.equal(save.disabled, true, 'a completed save leaves nothing pending')
+  assert.equal(scrub.checked, false, 'the switch must stay off after it is saved')
+
+  await update(react, () => scrub.click())
+  assert.equal(scrub.checked, true)
+  await update(react, () => save.click())
+  for (let i = 0; i < 8; i++) await update(react, () => {})
+  assert.equal(fetchStub.saves.length, 8)
+  assert.equal(fetchStub.saves.at(-1)?.value, true, 'turning scrubbing back on must persist true')
+  assert.ok(text(container.querySelector('.dsm-qoder-actions-save .dsm-qoder-state')).includes('已保存'))
+})
+
+test('a saved scrub switch reads back off when the card is mounted again', async () => {
+  const fetchStub = routeStub({ models: [model({ id: 'm1', name: 'Alpha' })], scrubHarnessName: false })
+  const { container, react } = await mount({ fetch: fetchStub })
+
+  const scrub = container.querySelector('input[aria-label="把请求里的 DeepSeek Harness 换成 DSH"]')
+  assert.ok(scrub !== null, 'the outgoing-request scrub switch is missing')
+  assert.equal(scrub.checked, false, 'the saved false must come back as an unchecked switch')
+  const save = [...container.querySelectorAll('.dsm-qoder-actions-save button')].find((b) => text(b) === '保存')
+  assert.equal(save.disabled, true, 'the saved false is clean, not a pending edit')
+
+  await update(react, () => scrub.click())
+  assert.equal(scrub.checked, true)
+  assert.equal(save.disabled, false)
+  await update(react, () => save.click())
+  for (let i = 0; i < 8; i++) await update(react, () => {})
+  assert.equal(fetchStub.saves.at(-1)?.field, 'scrubHarnessName')
+  assert.equal(fetchStub.saves.at(-1)?.value, true)
+  assert.ok(text(container.querySelector('.dsm-qoder-actions-save .dsm-qoder-state')).includes('已保存'))
+})
+
+test('a refused scrub save shows the failure instead of claiming the switch was stored', async () => {
+  const fetchStub = routeStub({ models: [model({ id: 'm1', name: 'Alpha' })], saveFailField: 'scrubHarnessName' })
+  const { container, react } = await mount({ fetch: fetchStub })
+
+  const scrub = container.querySelector('input[aria-label="把请求里的 DeepSeek Harness 换成 DSH"]')
+  assert.equal(scrub.checked, true)
+  await update(react, () => scrub.click())
+  const save = [...container.querySelectorAll('.dsm-qoder-actions-save button')].find((b) => text(b) === '保存')
+  await update(react, () => save.click())
+  for (let i = 0; i < 8; i++) await update(react, () => {})
+
+  const states = [...container.querySelectorAll('.dsm-qoder-actions-save .dsm-qoder-state')].map((n) => text(n))
+  assert.ok(states.some((s) => s.startsWith('保存失败')), 'a refused write must surface its failure')
+  assert.ok(!states.includes('已保存'), 'a refused write must never look like a successful save')
+  assert.equal(fetchStub.saves.at(-1)?.field, 'scrubHarnessName', 'the failure must happen on the scrub field write')
+  assert.equal(scrub.checked, false, 'the unsaved edit stays visible so the user can retry')
 })
 
 

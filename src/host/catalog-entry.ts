@@ -17,7 +17,7 @@
  *
  * @module dsh-connect-qoder/catalog-entry
  */
-import { regionEnabledFor, HIDE_ALL_MODELS } from './preferences.ts'
+import { regionEnabledFor, HIDE_ALL_MODELS, preferScrubHarnessName } from './preferences.ts'
 import { contextWindowLabelFor, resolveContextWindow } from './pi-model.ts'
 import { unwrapVolatile } from './volatile.ts'
 import { providerRegistrationState } from './errors.ts'
@@ -275,6 +275,7 @@ export function buildModelRowsPayload({
     newModelIds: newModelIdsOf(runtimes, settings),
     imageOverrides: overrides !== null && typeof overrides === 'object' ? overrides : {},
     useMaximumContextWindow: unwrapVolatile(settings?.useMaximumContextWindow) === true,
+    scrubHarnessName: preferScrubHarnessName(settings),
     enabledModelIds: enabled !== null && typeof enabled === 'object' ? enabled : {},
     // The instant the ANSWER was rendered is the wrong fact to ship, and this
     // line was the whole of issue 05. A failed refresh keeps the last good

@@ -1,7 +1,7 @@
 /**
  * Verified settings writes, adapted from the WorkBuddy bundle's
  * `writeField` contract (src/client/account-selection) to this card's
- * three top-level fields.
+ * model-card top-level fields.
  *
  * The settings scope's `set()` resolving is NOT proof that anything was
  * stored.
@@ -19,8 +19,8 @@
  *   regions the card edits and the Host merges them into the
  *   authoritative value — saving one region can never delete the
  *   other's allow-list.
- * - `imageOverrides` / `useMaximumContextWindow` are posted whole; the
- *   card always knows their complete value.
+ * - `imageOverrides` / `useMaximumContextWindow` / `scrubHarnessName` are
+ *   posted whole; the card always knows their complete value.
  */
 /**
  * A settings write that did not take effect.

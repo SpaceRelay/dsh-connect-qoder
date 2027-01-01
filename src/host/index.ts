@@ -209,8 +209,8 @@ const ENABLED_REGIONS_FIELD = z
  *
  * The host's dev-context plugin injects the harness name into the prompt, and
  * the Qoder gateway is a third party. Default on: only an explicit `false`
- * leaves the body as built. Not part of the card's save whitelist — set it in
- * the plugin's configuration (cordis.patch.yml) instead.
+ * leaves the body as built. The settings card can save this field, and each
+ * turn reads it live, so a changed switch applies without a restart.
  */
 const SCRUB_HARNESS_NAME_FIELD = z
   .boolean()

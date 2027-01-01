@@ -252,6 +252,12 @@ dsh plugin --profile desktop add "<本仓库路径>"
   权威写、本地写仅作镜像、写后读回确认」，保存按钮只会显示真实结果。在宿主未为本插件注册设置
   命名空间行的环境（如 `link:` 开发安装）下端点会 503，卡片如实显示失败而不是假"已保存"；
   正式（registry）安装下该端点可用。
+- **出口脱敏开关就在设置卡里**：发给 Qoder 的对话请求正文里，字面文字 "DeepSeek Harness"
+  （不区分大小写，中间可以有空格或换行）默认替换为 "DSH"。模型列表上方有
+  「把请求里的 DeepSeek Harness 换成 DSH」开关，默认勾选；改动先留在草稿里，点保存并读回
+  确认后才算生效，下一轮对话就会按新选择发送，无需重启。它只改发出去的对话请求文字，
+  不改本机界面、日志或 Qoder 的回复；取消勾选后原样发送。插件配置 `scrubHarnessName`
+  仍然有效，卡片保存后会以卡片的值为准。
 - **每日签到**：Qoder 每天 10:00（UTC+8）给每个账号发一轮 `CLAIM_BENEFIT` 活动，一轮只能领一次，
   重复领取是幂等的（`replayed`，不再发放）。卡片在「我的用量」**右侧**放一张签到小卡片 + 三态按钮
   （立即签到 / 签到中… / 今日已签到）——**只有你点才会领，插件不会自动签到**。每次点击都先重读一次
@@ -303,7 +309,7 @@ dsh plugin --profile desktop add "<本仓库路径>"
 | `src/host/upstream/fetch-usage.ts` | 用量快照（`fetchUsage` / `UsageSnapshot` / `normalizeQuotaBucket` / `normalizeDedicatedPackage` / `normalizePromotion`）；促销读失败时**具名降级**而非静默（`campaignsError`） |
 | `src/host/upstream/api-calls.ts` | 各调用的编排与 JSON 读取（`readJson` / `readCampaigns` / `claimCampaign` / `fetchModels` / `readModelCatalogShape` / `exchangePat` / `fetchUserInfo`） |
 | `src/host/upstream/messages.ts` | DSH ↔ Qoder 的消息与工具描述转换（`toQoderMessages` / `toQoderTools`） |
-| `src/host/upstream/scrub.ts` | 出口脱敏：把对话请求体里的 "DeepSeek Harness"（大小写不敏感、允许中间空白）改写为 "DSH"（`scrubHarnessNameInText` / `scrubHarnessNameInValue`）；由 `Config.scrubHarnessName` 控制，默认开 |
+| `src/host/upstream/scrub.ts` | 出口脱敏：把对话请求体里的 "DeepSeek Harness"（大小写不敏感、允许中间空白）改写为 "DSH"（`scrubHarnessNameInText` / `scrubHarnessNameInValue`）；设置项 `scrubHarnessName` 默认开，可在设置卡或插件配置里改，仅显式关闭才原样发送 |
 | `src/host/shim.ts` | 面向 pi-ai 的 OpenAI 兼容回环端点 |
 | `src/host/adapter.ts` | pi-ai provider 与 `PiAiAdapter` profile（被关的 provider 以零模型组呈现，由 DSH 自行隐藏） |
 | `src/host/route-retry-policy.ts` | 本路由**交出去给宿主**的重试策略：只留 `EMPTY_RESPONSE` / `TIMEOUT` / `TRANSPORT`，让插件的队列阶梯成为唯一重试源——宿主默认策略含 `RATE_LIMIT` / `SERVER`，会把已烧完 120 s 预算的队列失败再续 5 次（≈12 min），也会白重试 shim 一律用 502 表达的终态判决；刻意不设 `maxRetries` / `backoff`（未知键会让整个 profile 注册失败；`docs/issues/24`，无 peer 依赖） |
@@ -354,7 +360,7 @@ dsh plugin --profile desktop add "<本仓库路径>"
 | `src/client/paths.ts` | 卡片用到的**十条**路由常量（`QODER_*_PATH`）：四条读、六条写。`__save` 不在其中——它由 `settings-write.ts` 以字面量直接 POST；`status` 只供宿主诊断，卡片不读 |
 | `src/client/styles.ts` | 卡片样式与 `installStyles`（`dsm-*` 一套与 `dsh-connect-workbuddy` 逐字一致，原因见文件头） |
 | `src/client/settings-write.ts` | 「写入后读回校验」的浏览器半边 |
-| `src/client/controller.ts` | 卡片可编辑状态机（staged/saved 三字段、`dirty`、`save`、`discard` 与派生的模型视图）——无 React、无 DOM，可被 `node:test` 直接测 |
+| `src/client/controller.ts` | 卡片可编辑状态机（staged/saved 四字段、`dirty`、`save`、`discard` 与派生的模型视图）——无 React、无 DOM，可被 `node:test` 直接测 |
 | `src/client/copy.ts` | 卡片文案聚合入口（中/英），`index.ts` 与 `card.tsx` 只从这里取 |
 | `src/client/copy-row.ts` `copy-usage.ts` `copy-account.ts` | 按面板拆分的三段文案：模型行与错峰、用量与签到、账号与区域标签条 |
 | `src/client/card-model.ts` | 卡片的**浏览器无关决策层**：视图模型类型词汇 + 纯规则（`offPeakState` / `rateAt` / `windowLabelOf` / `refreshNoticeKey` / 格式化 / `describeThrown`——卡片所有 catch 块给用户看的失败文案都过它）。无 React、无 DOM、无 `fetch`，因此 Node 测试可直接 import 真规则，而非镜像副本（这是向 sensenova `snapshot.ts` 对齐的那一刀；`describeThrown` 也从 `card.tsx` 挪进来，拆掉装配层与两个容器之间的循环 import） |

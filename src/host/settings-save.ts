@@ -58,6 +58,7 @@ export const SAVE_FIELDS = {
   enabledRegions: 'regions',
   imageOverrides: 'whole',
   useMaximumContextWindow: 'whole',
+  scrubHarnessName: 'whole',
 } as const
 
 /**
@@ -189,7 +190,7 @@ export async function applySettingsSave({
     }
   }
   // `as const` on the whitelist is what makes this index legal: it turns the
-  // four keys into literal types, so indexing with the narrowed `field` is
+  // five keys into literal types, so indexing with the narrowed `field` is
   // checked against the real key set rather than falling back to an index
   // signature. The `Object.hasOwn` guard above is what makes it safe at
   // runtime; this is what makes it readable at compile time.

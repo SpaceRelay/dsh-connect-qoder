@@ -149,6 +149,8 @@ test('the settings are echoed so the card can show the saved state', () => {
   assert.deepStrictEqual(payload.imageOverrides, { A: 'off' })
   assert.deepStrictEqual(payload.enabledModelIds, { 'qoder-cn': ['A', 'B'] })
   assert.strictEqual(payload.useMaximumContextWindow, true)
+  assert.strictEqual(payload.scrubHarnessName, true)
+  assert.strictEqual(build([runtimeOf('qoder-cn', [entryFor()])], { scrubHarnessName: false }).scrubHarnessName, false)
 })
 
 test('a volatile settings field is unwrapped, not sent as a shell', () => {
@@ -163,6 +165,11 @@ test('a volatile settings field is unwrapped, not sent as a shell', () => {
   assert.deepStrictEqual(payload.imageOverrides, { A: 'off' }, 'the shell must not reach the card')
   assert.deepStrictEqual(payload.enabledModelIds, { 'qoder-cn': ['A'] })
   assert.strictEqual(payload.useMaximumContextWindow, true)
+  assert.strictEqual(
+    build([runtimeOf('qoder-cn', [entryFor()])], { scrubHarnessName: { get: () => false } }).scrubHarnessName,
+    false,
+    'a saved false inside a volatile shell must reach the card as false',
+  )
 })
 
 test('a volatile field that resolves to nothing falls back, it does not leak a shell', () => {
@@ -174,6 +181,14 @@ test('a volatile field that resolves to nothing falls back, it does not leak a s
   assert.deepStrictEqual(payload.imageOverrides, {})
   assert.deepStrictEqual(payload.enabledModelIds, {})
   assert.strictEqual(payload.useMaximumContextWindow, false)
+  assert.strictEqual(payload.scrubHarnessName, true)
+  for (const value of ['false', 0, {}, [], { get: () => undefined }]) {
+    assert.strictEqual(
+      build([runtimeOf('qoder-cn', [entryFor()])], { scrubHarnessName: value }).scrubHarnessName,
+      true,
+      'only an explicit false switches scrubbing off: ' + String(value),
+    )
+  }
 })
 
 test('a primitive setting falls back to an empty object', () => {
@@ -220,6 +235,7 @@ test('missing settings are served as the defaults, not omitted', () => {
   assert.deepStrictEqual(payload.imageOverrides, {})
   assert.deepStrictEqual(payload.enabledModelIds, {})
   assert.strictEqual(payload.useMaximumContextWindow, false)
+  assert.strictEqual(payload.scrubHarnessName, true)
 })
 
 test('the payload reports when the rows were FETCHED, not when it was rendered', () => {

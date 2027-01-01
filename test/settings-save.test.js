@@ -128,6 +128,7 @@ test('a field that exists only on the prototype is reported as unknown', () => {
     'enabledRegions',
     'imageOverrides',
     'useMaximumContextWindow',
+    'scrubHarnessName',
   ])
   for (const inherited of ['constructor', 'toString', '__proto__']) {
     assert.ok(
@@ -353,19 +354,34 @@ test('a boolean field round-trips', async () => {
   assert.strictEqual(off.body.readBack, false)
 })
 
-test('the field list is exactly the four the card writes', () => {
+test('the scrub switch round-trips through volatile settings from on to off', async () => {
+  const settings = makeSettings({ value: { scrubHarnessName: true }, volatile: true })
+  const off = await save(settings, 'scrubHarnessName', false)
+  assert.strictEqual(off.status, 200)
+  assert.strictEqual(off.body.ok, true, 'the saved false must be read back through its volatile shell')
+  assert.strictEqual(off.body.readBack, false)
+  const row = /** @type {Record<string, unknown>} */ (settings.document['dsh-connect-qoder'] ?? {})
+  assert.strictEqual(unwrapVolatile(row.scrubHarnessName), false)
+  const on = await save(settings, 'scrubHarnessName', true)
+  assert.strictEqual(on.body.ok, true)
+  assert.strictEqual(on.body.readBack, true)
+})
+
+test('the field list is exactly the five the card writes', () => {
   // A typo here would make a field unwritable with a 400 the card cannot
   // explain, so the set is pinned.
   assert.deepStrictEqual(Object.keys(SAVE_FIELDS).sort(), [
     'enabledModelIds',
     'enabledRegions',
     'imageOverrides',
+    'scrubHarnessName',
     'useMaximumContextWindow',
   ])
   assert.strictEqual(SAVE_FIELDS.enabledModelIds, 'regions')
   assert.strictEqual(SAVE_FIELDS.enabledRegions, 'regions')
   assert.strictEqual(SAVE_FIELDS.imageOverrides, 'whole')
   assert.strictEqual(SAVE_FIELDS.useMaximumContextWindow, 'whole')
+  assert.strictEqual(SAVE_FIELDS.scrubHarnessName, 'whole')
 })
 
 test('mergeForShape ignores the stored value for whole-shaped fields', () => {

@@ -358,7 +358,9 @@ export function QoderPluginCard({ t, settingsScope, view }: QoderPluginCardProps
 	// methods — no `useState` in the rules, only around what React must own.
 	//
 	// Created once, via the initializer form, so a re-render never resets it.
-	const [controller] = react.useState(() => new QoderCardController<CardModelRow>({ imageOverrides: {}, maxWindow: false, enabledIds: {} }));
+	const [controller] = react.useState(
+		() => new QoderCardController<CardModelRow>({ imageOverrides: {}, maxWindow: false, enabledIds: {}, scrubHarnessName: true }),
+	);
 	// Keep the roster the fetch returned in sync with the controller, so the
 	// derived `regionModels` / `visibleModels` / `regionAllTicked` are current.
 	// The roster is live catalog state, never persisted, so feeding it here is
@@ -570,6 +572,9 @@ export function QoderPluginCard({ t, settingsScope, view }: QoderPluginCardProps
 	const setMaxWindow = react.useCallback((on: boolean) => {
 		controller.setMaxWindow(on);
 	}, [controller]);
+	const setScrubHarnessName = react.useCallback((on: boolean) => {
+		controller.setScrubHarnessName(on);
+	}, [controller]);
 	// The derived roster view (the active region's models, the filtered
 	// subset, the ticked counter) is computed by the controller, not here.
 	// `snap` below is the one object the JSX reads.
@@ -582,6 +587,7 @@ export function QoderPluginCard({ t, settingsScope, view }: QoderPluginCardProps
 	const query = snap.query;
 	const imageOverrides = snap.imageOverrides;
 	const maxWindow = snap.maxWindow;
+	const scrubHarnessName = snap.scrubHarnessName;
 	const enabledIds = snap.enabledIds;
 	const activeRegion = snap.activeRegion;
 	// One row's image select is shown when the user asked for the tuning
@@ -741,9 +747,10 @@ export function QoderPluginCard({ t, settingsScope, view }: QoderPluginCardProps
 								</button>
 							</div>
 						) : null}
-						{/* The two roster-level controls that are not per-model: the
-						    context-window display and the image-input tuning switch.
-						    They sit ABOVE the roster, not below it, for a hard
+						{/* The roster-level controls that are not per-model: the
+						    context-window display, outgoing-name scrubbing, and the
+						    image-input tuning switch. They sit ABOVE the roster,
+						    not below it, for a hard
 						    reason: "按最大上下文显示" is persisted state — it dirties
 						    the card (`controller.ts`: `staged.maxWindow !==
 						    saved.maxWindow`) — and the commit controls are now the
@@ -762,6 +769,19 @@ export function QoderPluginCard({ t, settingsScope, view }: QoderPluginCardProps
 									}}
 								/>
 								<span>{t("row.maxWindow")}</span>
+							</label>
+							<label className="dsm-qoder-switch" title={t("row.scrubHarnessNameTitle")}>
+								<input
+									type="checkbox"
+									checked={scrubHarnessName}
+									disabled={saving}
+									aria-label={t("row.scrubHarnessName")}
+									onChange={(event: unknown) => {
+										setScrubHarnessName((event as CheckboxEvent).target.checked);
+										if (status !== "error") setNotice(undefined);
+									}}
+								/>
+								<span>{t("row.scrubHarnessName")}</span>
 							</label>
 							{/* A VIEW switch, not a setting: it reveals the per-row
 							    image selects and never dirties the card, which is why

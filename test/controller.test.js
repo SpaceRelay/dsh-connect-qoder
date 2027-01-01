@@ -25,7 +25,7 @@ function roster(entries) {
 
 /** An empty saved document, as a fresh install would have it. */
 function blank() {
-  return { imageOverrides: {}, maxWindow: false, enabledIds: {} }
+  return { imageOverrides: {}, maxWindow: false, enabledIds: {}, scrubHarnessName: true }
 }
 
 /** A controller over a small two-region roster, no edits made. */
@@ -57,7 +57,7 @@ test('`seedSaved` is what makes an edit dirty, and only then', () => {
   controller.toggleModel('qoder-cn', 'm')
   assert.equal(controller.getSnapshot().dirty, true)
   // Seeding mirrors saved onto staged, so the same value stops being an edit.
-  controller.seedSaved({ imageOverrides: {}, maxWindow: false, enabledIds: { 'qoder-cn': [] } })
+  controller.seedSaved({ imageOverrides: {}, maxWindow: false, enabledIds: { 'qoder-cn': [] }, scrubHarnessName: true })
   assert.equal(controller.getSnapshot().dirty, false)
 })
 
@@ -108,20 +108,22 @@ test('a refused write surfaces a failure and keeps the edits', async () => {
 
 test('`discard` returns every field to the last saved document', () => {
   const controller = fresh()
-  controller.seedSaved({ imageOverrides: { qwen3: 'on' }, maxWindow: true, enabledIds: { 'qoder-cn': ['qwen3-max'] } })
+  controller.seedSaved({ imageOverrides: { qwen3: 'on' }, maxWindow: true, enabledIds: { 'qoder-cn': ['qwen3-max'] }, scrubHarnessName: true })
   controller.setMode('qwen3-max', 'off')
   controller.setMaxWindow(false)
+  controller.setScrubHarnessName(false)
   controller.toggleModel('qoder-cn', 'deepseek-v3')
   controller.discard()
   const state = controller.getSnapshot()
   assert.equal(state.dirty, false)
   assert.equal(state.imageOverrides.qwen3, 'on')
   assert.equal(state.maxWindow, true)
+  assert.equal(state.scrubHarnessName, true)
 })
 
 test('`setMode("auto")` removes the override so the saved doc stays minimal', () => {
   const controller = fresh()
-  controller.seedSaved({ imageOverrides: { m: 'off' }, maxWindow: false, enabledIds: {} })
+  controller.seedSaved({ imageOverrides: { m: 'off' }, maxWindow: false, enabledIds: {}, scrubHarnessName: true })
   controller.setMode('m', 'auto')
   assert.deepEqual(controller.getSnapshot().imageOverrides, {})
 })
@@ -194,7 +196,7 @@ test('a save while one is already in flight is ignored', async () => {
   const gate = new Promise((resolve) => {
     release = resolve
   })
-  // Persist answers each of the three fields once the gate is opened; before
+  // Persist answers each of the four fields once the gate is opened; before
   // that it holds, so the first save is provably still in flight.
   const holding = async () => {
     releases += 1
@@ -206,14 +208,42 @@ test('a save while one is already in flight is ignored', async () => {
   assert.equal(releases, 1)
   release()
   await inFlight
-  assert.equal(releases, 3, 'all three fields of the first save were written; the second was ignored')
+  assert.equal(releases, 4, 'all four fields of the first save were written; the second was ignored')
   assert.equal(controller.getSnapshot().dirty, false)
 })
 
 test('`initialEditableState` degrades a malformed answer to blanks', () => {
-  assert.deepEqual(initialEditableState(null), { imageOverrides: {}, maxWindow: false, enabledIds: {} })
-  assert.deepEqual(initialEditableState('garbage'), { imageOverrides: {}, maxWindow: false, enabledIds: {} })
+  assert.deepEqual(initialEditableState(null), { imageOverrides: {}, maxWindow: false, enabledIds: {}, scrubHarnessName: true })
+  assert.deepEqual(initialEditableState('garbage'), { imageOverrides: {}, maxWindow: false, enabledIds: {}, scrubHarnessName: true })
   assert.equal(initialEditableState({ useMaximumContextWindow: true }).maxWindow, true)
+})
+
+test('the scrub switch defaults on and turns off only for an explicit false', () => {
+  for (const answer of [undefined, null, {}, { scrubHarnessName: true }, { scrubHarnessName: 'false' }, { scrubHarnessName: 0 }]) {
+    assert.equal(initialEditableState(answer).scrubHarnessName, true, JSON.stringify(answer))
+  }
+  assert.equal(initialEditableState({ scrubHarnessName: false }).scrubHarnessName, false)
+})
+
+test('turning scrubbing off marks the card dirty and saves the boolean under its host field', async () => {
+  const controller = fresh()
+  controller.setScrubHarnessName(false)
+  assert.equal(controller.getSnapshot().scrubHarnessName, false)
+  assert.equal(controller.getSnapshot().dirty, true)
+  /** @type {Array<[string, unknown]>} */
+  const writes = []
+  await controller.save(async (field, value) => {
+    writes.push([field, value])
+  })
+  assert.deepEqual(writes, [
+    ['enabledModelIds', {}],
+    ['imageOverrides', {}],
+    ['useMaximumContextWindow', false],
+    ['scrubHarnessName', false],
+  ])
+  assert.equal(controller.getSnapshot().scrubHarnessName, false)
+  assert.equal(controller.getSnapshot().dirty, false)
+  assert.deepEqual(controller.getSnapshot().lastSave, { ok: true })
 })
 
 test('`enabledIdsFor` reads an empty list as "every model"', () => {
